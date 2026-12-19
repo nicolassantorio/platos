@@ -1867,6 +1867,7 @@ async function loadAll() {
   const q = ['profiles?select=*&order=created_at.asc', 'ratings?select=*&order=created_at.asc', 'follows?select=*', 'lists?select=*', 'saved?select=*&order=created_at.desc', 'list_likes?select=*', 'list_saves?select=*', 'places?select=*', 'shared?select=*', 'allergies?select=*', 'blocks?select=*'];
   const [pr, ra, fo, li, sv, lk, lsv, pl, sh, al, bl] = await Promise.all(q.map((x) => api(x)));
   sh.forEach((r) => { if (r.key === 'xzones' && Array.isArray(r.val)) S.xzones = r.val; }); applyXZones();
+  try { applyPhotos(await api('photos?select=id,user_id,ck,url&order=created_at.desc')); } catch (e) {}
   const base = JSON.parse(BASE_PLACES);
   pl.forEach((r) => { if (!r.info || !r.info.items) return; const k = base.findIndex((p) => p.id === r.id); if (k >= 0) base[k] = r.info; else base.push(r.info); });
   P.length = 0; base.forEach((p) => { p.items.forEach(initItem); geo(p); P.push(p); });
@@ -1900,11 +1901,11 @@ function mine() {
   o.follows = {}; S.fol.forEach((k) => { const [a, b] = k.split('>'); if (a === me || b === me) o.follows[k] = 'f'; }); S.reqs.forEach((k) => { const [a, b] = k.split('>'); if (a === me || b === me) o.follows[k] = 'p'; });
   o.lists = {}; ulistsOf(me).forEach((l) => { o.lists[l.id] = JSON.stringify(l); });
   o.saved = savedOf(me).slice(); o.likes = Object.keys(S.llike).filter((k) => S.llike[k].includes(me)); o.lsav = lsavOf(me).slice();
-  o.shared = {}; SHARED_KEYS.forEach((k) => { o.shared[k] = JSON.stringify(S[k] === undefined ? null : S[k]); });
+  o.shared = {}; SHARED_KEYS.forEach((k) => { o.shared[k] = JSON.stringify(S[k] === undefined ? null : S[k], (kk, vv) => typeof vv === 'string' && vv.startsWith('data:image') && k === 'pcover' ? undefined : vv); });
   o.places = {}; P.forEach((p) => { o.places[p.id] = JSON.stringify(placeInfo(p)); });
   return o;
 }
-function scheduleSync() { if (!LOADED || S.out) return; clearTimeout(SYNC_T); SYNC_T = setTimeout(syncNow, 700); }
+function scheduleSync() { if (!LOADED || S.out) return; clearTimeout(SYNC_T); SYNC_T = setTimeout(syncNow, 700); uploadPhotos(); }
 async function syncNow() {
   if (!LOADED || !S.me || S.out) return; if (SYNCING) { scheduleSync(); return; }
   SYNCING = true; const cur = mine(), old = SNAP, me = S.me, ops = [];
@@ -1968,7 +1969,7 @@ async function boot() {
 
 function tutSeen(k) { (k === 's' ? S.stutDone : S.ltutDone)[S.me] = true; const key = 'platos.tut.' + S.me, T = lsGet(key) || {}; T[k] = 1; lsSet(key, T); }
 
-const BUILD = '20261219192320';
+const BUILD = '20261219211420';
 async function checkUpdate() { try { const r = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }); const t = await r.text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD && m[1] !== '__BUILD__') { clearTimeout(SYNC_T); await syncNow(); location.reload(); } } catch (e) {} }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
 setTimeout(checkUpdate, 4000);
@@ -1976,6 +1977,45 @@ setTimeout(checkUpdate, 4000);
 function shrinkImg(src, mx, cb) { const im = new Image(); im.onload = () => { const sc = Math.min(1, mx / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * sc); c.height = Math.round(im.height * sc); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); cb(c.toDataURL('image/jpeg', .82)); }; im.src = src; }
 
 function applyXZones() { ZG.forEach((g) => { g[1] = g[1].filter((z) => !z[3]); }); for (let k = ZG.length - 1; k >= 0; k--) if (!ZG[k][1].length) ZG.splice(k, 1); (S.xzones || []).forEach((x) => { if (!x || !x.n || !isFinite(x.la) || !isFinite(x.lo)) return; let g = ZG.find((y) => y[0] === x.m); if (!g) { g = [x.m || 'Otras zonas', []]; ZG.push(g); } if (!g[1].some((z) => z[0] === x.n)) g[1].push([x.n, +x.la, +x.lo, true]); }); ZFLAT.length = 0; ZG.forEach(([m, zs]) => zs.forEach(([n, la, lo]) => ZFLAT.push({ n, m, la, lo }))); }
+
+// Fotos de platos y del local: se suben a Supabase Storage (carpeta propia de cada usuario) y se apunta su dirección en la tabla photos.
+let UPL = false;
+function applyPhotos(rows) {
+  if (!Array.isArray(rows)) return;
+  const keep = {}; Object.keys(S.photos).forEach((k) => { const l = (S.photos[k] || []).filter((x) => x.u === S.me && String(x.src).startsWith('data:')); if (l.length) keep[k] = l; });
+  Object.keys(S.photos).forEach((k) => delete S.photos[k]);
+  const cov = {};
+  rows.forEach((r) => { if (!r || !r.ck || !r.url) return; if (r.ck.startsWith('#cover|')) { const pid = r.ck.slice(7); if (!(pid in cov)) cov[pid] = r.url; return; } (S.photos[r.ck] = S.photos[r.ck] || []).push({ u: r.user_id, src: r.url, id: r.id }); });
+  Object.keys(keep).forEach((k) => { S.photos[k] = keep[k].concat(S.photos[k] || []); });
+  Object.keys(S.pphoto).forEach((pid) => { if (!String(S.pphoto[pid]).startsWith('data:')) delete S.pphoto[pid]; });
+  Object.keys(cov).forEach((pid) => { if (!S.pphoto[pid]) S.pphoto[pid] = cov[pid]; });
+}
+async function upOne(src, ck) {
+  const tok = await freshToken(), blob = await (await fetch(src)).blob();
+  const path = SES.uid + '/' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8) + '.jpg';
+  const r = await fetch(SUPA_URL + '/storage/v1/object/fotos/' + path, { method: 'POST', headers: { apikey: SUPA_KEY, Authorization: 'Bearer ' + tok, 'Content-Type': blob.type || 'image/jpeg', 'x-upsert': 'false' }, body: blob });
+  if (!r.ok) throw new Error('No se ha podido subir la foto (' + r.status + ')');
+  const url = SUPA_URL + '/storage/v1/object/public/fotos/' + path;
+  const row = await api('photos', { method: 'POST', prefer: 'return=representation', body: { ck, url } });
+  return { url, id: row && row[0] ? row[0].id : null };
+}
+async function uploadPhotos() {
+  if (UPL || !LOADED || !S.me || S.out) return; UPL = true; let changed = false, fail = false;
+  try {
+    const jobs = [];
+    Object.keys(S.photos).forEach((k) => (S.photos[k] || []).forEach((x) => { if (x.u === S.me && String(x.src).startsWith('data:') && !x.id) jobs.push([k, x]); }));
+    Object.keys(S.pphoto).forEach((pid) => { if (String(S.pphoto[pid]).startsWith('data:')) jobs.push(['#cover|' + pid, null]); });
+    for (const [k, x] of jobs) {
+      try {
+        if (x) { const old = x.src, o = await upOne(old, k); x.src = o.url; x.id = o.id; Object.keys(S.pcover).forEach((c) => { if (S.pcover[c] === old) S.pcover[c] = o.url; }); }
+        else { const pid = k.slice(7), old = S.pphoto[pid], o = await upOne(old, k); if (S.pphoto[pid] === old) S.pphoto[pid] = o.url; }
+        changed = true;
+      } catch (e) { fail = true; console.warn(e); }
+    }
+  } finally { UPL = false; }
+  if (fail) { netToast('No se ha podido subir alguna foto. Se reintentará.'); setTimeout(uploadPhotos, 15000); }
+  if (changed) { const st = main.scrollTop; render(); main.scrollTop = st; }
+}
 
 boot();
 }
