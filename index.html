@@ -318,7 +318,7 @@ function addUser(name, how) {
 function vOnboard() {
   const O = S.ob, steps = ['auth', 'name', 'zone', 'alg', 'people', 'done'], k = steps.indexOf(O.step);
   const dots = '<div class="row" style="gap:6px">' + steps.slice(1).map((x, j) => '<span style="height:4px;flex:1;border-radius:2px;background:' + (j < k ? 'var(--ac)' : '#2C2F33') + '"></span>').join('') + '</div>';
-  const next = (t, dis) => '<button class="btn" data-a="obnext"' + (dis ? ' disabled' : '') + '>' + (t || 'Siguiente') + '</button>';
+  const next = (t, dis) => '<div style="flex:1;min-height:0"></div><div class="col" style="gap:6px;position:sticky;bottom:-28px;padding:10px 0 28px;margin-bottom:-28px;background:var(--bg)">' + '<button class="btn" data-a="obnext"' + (dis ? ' disabled' : '') + '>' + (t || 'Siguiente') + '</button></div>';
   if (O.step === 'auth') return '<div class="col" style="align-items:center;text-align:center;gap:12px;padding-top:50px"><span class="ico" style="width:72px;height:72px;border-radius:24px;background:' + (O.how === 'Apple' ? '#fff;color:#000' : O.how === 'Google' ? '#fff' : 'var(--ac);color:var(--acd)') + '">' + svg(O.how === 'Apple' ? 'apple' : O.how === 'Google' ? 'google' : 'mail', 36) + '</span><h1 style="font-size:24px">' + (O.how === 'correo' ? 'Entrar con tu correo' : 'Continuar con ' + O.how) + '</h1><div class="mu2">' + (O.how === 'correo' ? 'Te mandamos un enlace para entrar, sin contraseñas.' : 'En la app real aquí se abre la ventana de ' + O.how + ' para que des permiso. Solo recibimos tu nombre y tu correo.') + '</div></div>' +
     (O.how === 'correo' ? '<div class="field"><input id="ob-mail" data-ob="mail" value="' + esc(O.mail || '') + '" placeholder="tu@correo.com" inputmode="email" autocomplete="off" style="width:100%"></div>' + next('Enviarme el enlace (simulado)', !(O.mail || '').includes('@')) : next('Aceptar (simulado)')) + '<button class="ghost" data-a="obcancel" style="align-self:center">Cancelar</button>';
   if (O.step === 'name') return dots + '<h1 style="font-size:26px">¿Cómo te llamas?</h1><div class="mu2">Es el nombre que verán tus amigos. Puedes cambiarlo cuando quieras.</div><div class="field"><input id="ob-name" data-ob="name" value="' + esc(O.name || '') + '" placeholder="Tu nombre" maxlength="12" autocomplete="off" style="width:100%"></div>' + next('', !(O.name || '').trim());
@@ -1255,7 +1255,7 @@ function vLtut() {
   const k = S.ltut, [ic, t, body] = LTUT[k], last = k === LTUT.length - 1;
   return '<div class="row" style="justify-content:space-between"><span class="mu">Tutorial de listas · ' + (k + 1) + '/' + LTUT.length + '</span><button class="ghost" data-a="ltutskip" style="height:34px">Saltar</button></div><div class="row" style="gap:6px">' + LTUT.map((x, j) => '<span style="height:4px;flex:1;border-radius:2px;background:' + (j <= k ? 'var(--ac)' : '#2C2F33') + '"></span>').join('') + '</div>' +
     '<div class="col pop" style="gap:14px;padding-top:10px"><span class="ico" style="width:64px;height:64px;border-radius:20px;background:var(--ac);color:var(--acd)">' + svg(ic, 30) + '</span><h1 style="font-size:26px">' + t + '</h1><div class="col mu2" style="gap:10px;line-height:1.5">' + body + '</div></div>' +
-    (k === 1 ? '<button class="btn" data-a="ltutmk">' + svg('heart', 20) + ' Crear «Mis favoritos» privada</button>' : '<button class="btn" data-a="' + (last ? 'ltutend' : 'ltutnext') + '">' + (last ? 'Entendido, ver mi lista' : 'Siguiente') + '</button>') + (k ? '<button class="ghost" data-a="ltutprev" style="align-self:center">Atrás</button>' : '');
+    '<div style="flex:1;min-height:0"></div><div class="col" style="gap:6px;position:sticky;bottom:-28px;padding:10px 0 28px;margin-bottom:-28px;background:var(--bg)">' + (k === 1 ? '<button class="btn" data-a="ltutmk">' + svg('heart', 20) + ' Crear «Mis favoritos» privada</button>' : '<button class="btn" data-a="' + (last ? 'ltutend' : 'ltutnext') + '">' + (last ? 'Entendido, ver mi lista' : 'Siguiente') + '</button>') + '<button class="ghost" data-a="ltutprev" style="align-self:center;' + (k ? '' : 'visibility:hidden') + '"' + (k ? '' : ' tabindex="-1" aria-hidden="true"') + '>Atrás</button></div>';
 }
 const STUT = [
   ['flag', 'Elige el plan', 'A lo seguro: solo bares donde ya habéis estado. Descubrir: solo bares nuevos para vosotros. Todos los sitios: sin distinción. Lo cambias luego tocando la etiqueta de arriba.'],
@@ -1266,7 +1266,7 @@ const STUT = [
   ['search', 'Resultados', 'Toca un sitio para ver la nota de cada uno y la general de cada plato. Toca un plato para ver su ficha con fotos y opiniones.']];
 function vStut() {
   const k = S.stut, [ic, t, d] = STUT[k], last = k === STUT.length - 1;
-  return '<div class="row" style="justify-content:space-between"><span class="mu">Cómo funciona la búsqueda · ' + (k + 1) + '/' + STUT.length + '</span><button class="ghost" data-a="stutend" style="height:34px">Saltar</button></div><div class="row" style="gap:6px">' + STUT.map((x, j) => '<span style="height:4px;flex:1;border-radius:2px;background:' + (j <= k ? 'var(--ac)' : '#2C2F33') + '"></span>').join('') + '</div><div class="col pop" style="gap:14px;padding-top:10px"><span class="ico" style="width:64px;height:64px;border-radius:20px;background:var(--ac);color:var(--acd)">' + svg(ic, 30) + '</span><h1 style="font-size:26px">' + t + '</h1><p class="mu2" style="line-height:1.55;margin:0">' + d + '</p></div><button class="btn" data-a="' + (last ? 'stutend' : 'stutnext') + '">' + (last ? 'Empezar a buscar' : 'Siguiente') + '</button>' + (k ? '<button class="ghost" data-a="stutprev" style="align-self:center">Atrás</button>' : '');
+  return '<div class="row" style="justify-content:space-between"><span class="mu">Cómo funciona la búsqueda · ' + (k + 1) + '/' + STUT.length + '</span><button class="ghost" data-a="stutend" style="height:34px">Saltar</button></div><div class="row" style="gap:6px">' + STUT.map((x, j) => '<span style="height:4px;flex:1;border-radius:2px;background:' + (j <= k ? 'var(--ac)' : '#2C2F33') + '"></span>').join('') + '</div><div class="col pop" style="gap:14px;padding-top:10px"><span class="ico" style="width:64px;height:64px;border-radius:20px;background:var(--ac);color:var(--acd)">' + svg(ic, 30) + '</span><h1 style="font-size:26px">' + t + '</h1><p class="mu2" style="line-height:1.55;margin:0">' + d + '</p></div>' + '<div style="flex:1;min-height:0"></div><div class="col" style="gap:6px;position:sticky;bottom:-28px;padding:10px 0 28px;margin-bottom:-28px;background:var(--bg)">' + '<button class="btn" data-a="' + (last ? 'stutend' : 'stutnext') + '">' + (last ? 'Empezar a buscar' : 'Siguiente') + '</button><button class="ghost" data-a="stutprev" style="align-self:center;' + (k ? '' : 'visibility:hidden') + '"' + (k ? '' : ' tabindex="-1" aria-hidden="true"') + '>Atrás</button></div>';
 }
 function vEditp() {
   return head('Editar perfil', 'closeeditp', 'Ajustes') + '<div class="col" style="align-items:center;gap:8px">' + av(S.me, 110) + '<b style="font-size:20px">' + nm(S.me) + '</b></div>' +
@@ -1491,7 +1491,7 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-a]'); if (!b) return;
   const a = b.dataset.a, v = b.dataset.v, L = S.ls; let top = false;
   if (a === 'shut') { if (e.target !== b && b.classList.contains('shade')) return; if (S.sheet && S.sheet.t === 'people' && !L.with.length) L.who = 'solo'; S.sheet = null; }
-  else if (a === 'tab') { if (v === 'search' && S.lmode === 'plan' && !S.stutDone[S.me] && !isAdmin(S.me)) S.stut = 0; else S.stut = null; S.ltut = null; S.editp = false; S.svv = false; S.dview = null; S.tut = false; S.tutOpen = null; S.sheet = null; S.privAnim = false; S.about = false; S.ulq = ''; S.ahist = null; S.ulv = null; S.pbalbum = null; S.fopen = null; S.hedit = null; S.ba = null; S.pf = null; S.bizp = false; S.settings = false; S.notifs = false; S.usearch = false; S.flist = null; if (v !== 'profile') S.adm = null; if (v === 'search' && S.tab === 'search') S.lmode = 'plan'; S.tab = v; S.detail = S.friend = S.plist = S.rdet = null; S.album = S.settings = false; top = true; }
+  else if (a === 'tab') { if (v === 'search' && S.lmode === 'plan' && !S.stutDone[S.me] && !isAdmin(S.me)) { S.stut = 0; tutSeen('s'); } else S.stut = null; S.ltut = null; S.editp = false; S.svv = false; S.dview = null; S.tut = false; S.tutOpen = null; S.sheet = null; S.privAnim = false; S.about = false; S.ulq = ''; S.ahist = null; S.ulv = null; S.pbalbum = null; S.fopen = null; S.hedit = null; S.ba = null; S.pf = null; S.bizp = false; S.settings = false; S.notifs = false; S.usearch = false; S.flist = null; if (v !== 'profile') S.adm = null; if (v === 'search' && S.tab === 'search') S.lmode = 'plan'; S.tab = v; S.detail = S.friend = S.plist = S.rdet = null; S.album = S.settings = false; top = true; }
   else if (a === 'gosearch') { S.tab = 'search'; S.ls = { step: 'dishes', who: 'grupo', style: 'seguro', with: [], prio: 'mutua', addFor: null, cat: null, q: '' }; S.sel = { me: [] }; top = true; }
   else if (a === 'open') { S.dview = null; S.ulv = null; S.notifs = false; S.detail = v; S.sheet = null; S.dtab = 'top'; S.dq = ''; top = true; }
   else if (a === 'close') { S.detail = null; top = true; }
@@ -1575,7 +1575,7 @@ document.addEventListener('click', (e) => {
   else if (a === 'bizday') { const i = item(byId(S.biz[S.me]), v), dd2 = +b.dataset.day, k = i.av.d.indexOf(dd2); if (k >= 0) i.av.d.splice(k, 1); else i.av.d.push(dd2); }
   else if (a === 'bizadd') { S.ba = { q: '', cat: null }; top = true; }
   else if (a === 'bizaddd') { const p = byId(S.biz[S.me]); p.items.push({ d: v, price: null, st: 'si', loc: 'si', rep: 0, uyes: false, av: { m: 'all', d: [] }, n: null, p: null, m: null, avg: null, cnt: 0 }); rebuild(); S.sheet = null; }
-  else if (a === 'lmode') { if (v === 'plan' && !S.stutDone[S.me] && !isAdmin(S.me)) S.stut = 0; if (S.lmode === v) { if (v === 'plan') { S.ls = { step: 'style', who: 'grupo', style: null, with: [], prio: 'mutua', addFor: null, cat: null, q: '' }; S.sel = { me: [] }; S.sel = {}; S.rexp = null; } else if (v === 'platos') { S.lpdish = null; S.lpq = ''; S.lpcat = null; } else if (v === 'sitios') { S.ssq = ''; } S.fopen = null; } S.lmode = v; top = true; }
+  else if (a === 'lmode') { if (v === 'plan' && !S.stutDone[S.me] && !isAdmin(S.me)) { S.stut = 0; tutSeen('s'); } if (S.lmode === v) { if (v === 'plan') { S.ls = { step: 'style', who: 'grupo', style: null, with: [], prio: 'mutua', addFor: null, cat: null, q: '' }; S.sel = { me: [] }; S.sel = {}; S.rexp = null; } else if (v === 'platos') { S.lpdish = null; S.lpq = ''; S.lpcat = null; } else if (v === 'sitios') { S.ssq = ''; } S.fopen = null; } S.lmode = v; top = true; }
   else if (a === 'carta') S.carta[v] = !S.carta[v];
   else if (a === 'amode') S.add.mode = v;
   else if (a === 'saveno') { const A = S.add, p = byId(A.place); let i = item(p, A.dish); if (!i) { i = { d: A.dish, price: null, st: 'no', n: null, p: null, m: null, avg: null, cnt: 0, rep: 0 }; p.items.push(i); } i.rep = (i.rep || 0) + 1; i.uyes = false; resolveSt(i); rebuild(); A.done = 'no'; top = true; }
@@ -1654,8 +1654,8 @@ document.addEventListener('click', (e) => {
   else if (a === 'uselistp') { const l = ulistsOf(b.dataset.u).find((x) => x.id === v); applyTo(l, b.dataset.o || 'me'); S.sheet = null; top = true; }
   else if (a === 'lonlyx') S.ls.only = null;
   else if (a === 'listpick') S.sheet = { t: 'listpick' };
-  else if (a === 'ulopen1') { S.ulv = { u: S.me, id: v }; top = true; if (!S.ltutDone[S.me]) S.ltut = 0; }
-  else if (a === 'ulall') { S.ulv = { u: S.me, id: null }; top = true; if (!S.ltutDone[S.me]) S.ltut = 0; }
+  else if (a === 'ulopen1') { S.ulv = { u: S.me, id: v }; top = true; if (!S.ltutDone[S.me]) { S.ltut = 0; tutSeen('l'); } }
+  else if (a === 'ulall') { S.ulv = { u: S.me, id: null }; top = true; if (!S.ltutDone[S.me]) { S.ltut = 0; tutSeen('l'); } }
   else if (a === 'ulfriend') { S.ulv = { u: v, id: null }; top = true; }
   else if (a === 'ulopen') { S.ulv = { u: S.ulv.u, id: v }; top = true; }
   else if (a === 'ulback') { S.ulv = { u: S.ulv.u, id: null }; top = true; }
@@ -1930,10 +1930,13 @@ async function boot() {
   catch (e) { if (e.status === 401 || /jwt|token/i.test(e.message)) { doLogout(); return; } S.out = 'neterr'; S.netErr = e.message; render(); return; }
   if (!USERS[S.me]) { S.out = 'neterr'; S.netErr = 'No encontramos tu perfil. ¿Has ejecutado el script de la base de datos antes de registrarte?'; render(); return; }
   S.adminMode = !!lsGet('platos.adm') && !!USERS[S.me].admin;
+  const TS = lsGet('platos.tut.' + S.me) || {}; if (TS.s) S.stutDone[S.me] = true; if (TS.l) S.ltutDone[S.me] = true;
   S.out = false; S.tab = isBiz(S.me) ? 'local' : 'home';
   if (!S.zone[S.me] && !isAdmin(S.me)) S.ob = { step: 'zone', u: S.me, zone: '', alg: [] };
   render();
 }
+
+function tutSeen(k) { (k === 's' ? S.stutDone : S.ltutDone)[S.me] = true; const key = 'platos.tut.' + S.me, T = lsGet(key) || {}; T[k] = 1; lsSet(key, T); }
 
 boot();
 }
