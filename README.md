@@ -41,6 +41,10 @@ Cambia `nico` por `paula` y el correo para hacer lo mismo con Paula.
 - Las tablas compartidas (horarios, propuestas, denuncias) las puede escribir cualquier usuario registrado. Para una demo entre amigos vale; para la app real habrá que cerrarlo más.
 - Supabase puede pausar los proyectos gratuitos si pasan días sin uso. Se reactiva desde su web.
 
-## Administración (opcional)
+## Administración
 
-Para tener una cuenta de administración, créala con otro correo y en Supabase → Table Editor → `profiles` pon `is_admin = true` en su fila. Esa cuenta ve el panel de administración y no valora.
+1. En Supabase → Table Editor → `profiles`, busca tu fila y pon `is_admin = true`. Solo hace falta una vez.
+2. En la app: Perfil → rueda dentada (Ajustes) → «Entrar en modo administrador».
+3. Para volver a la app normal: pestaña Administración → rueda dentada → «Salir del modo administrador».
+
+El permiso está en la base de datos, no en un código escrito en la web, porque el código de este repositorio es público y cualquiera podría leerlo.
