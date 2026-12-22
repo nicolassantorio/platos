@@ -220,7 +220,7 @@ const ZFLAT = []; ZG.forEach(([m, zs]) => zs.forEach(([n, la, lo]) => ZFLAT.push
 const zfind = (str) => { const t = String(str || '').toLowerCase(); const hit = ZFLAT.filter((z) => t.includes(z.n.toLowerCase())).sort((a, b) => b.n.length - a.n.length)[0]; if (hit) return hit; const mm = ZFLAT.find((z) => t.includes(z.m.toLowerCase())); return mm || ZFLAT[0]; };
 const zoneLabel = (n) => { const z = ZFLAT.find((x) => x.n === n); return !z || ZCOM.includes(z.m) || z.n === z.m ? n : n + ', ' + z.m; };
 const hav = (a1, o1, a2, o2) => { const R = 6371, dA = (a2 - a1) * Math.PI / 180, dO = (o2 - o1) * Math.PI / 180, x = Math.sin(dA / 2) ** 2 + Math.cos(a1 * Math.PI / 180) * Math.cos(a2 * Math.PI / 180) * Math.sin(dO / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)) * 1.25; };
-function geo(p) { const z = zfind(p.zone); let h = 0; for (const c of p.id) h = (h * 31 + c.charCodeAt(0)) % 9973; p.la = z.la + ((h % 13) - 6) * 0.0011; p.lo = z.lo + ((h % 17) - 8) * 0.0011; }
+function geo(p) { if (p.gla != null && p.glo != null && isFinite(p.gla) && isFinite(p.glo)) { p.la = +p.gla; p.lo = +p.glo; return; } const z = zfind(p.zone); let h = 0; for (const c of p.id) h = (h * 31 + c.charCodeAt(0)) % 9973; p.la = z.la + ((h % 13) - 6) * 0.0011; p.lo = z.lo + ((h % 17) - 8) * 0.0011; }
 P.forEach(geo);
 function origin() { if ((S.dfrom === 'gps' || S.dfrom === 'home') && S.gps) return { la: S.gps.la, lo: S.gps.lo, label: 'tu ubicación actual' }; const z = zfind(S.dfrom === 'home' || S.dfrom === 'gps' ? zoneOf(S.me) : S.dfrom); return { la: z.la, lo: z.lo, label: z.n }; }
 const nearestZone = (la, lo) => ZFLAT.slice().sort((a, b) => hav(la, lo, a.la, a.lo) - hav(la, lo, b.la, b.lo))[0];
@@ -277,7 +277,13 @@ function vFilters() {
 function hoursTable(H) { const td = new Date().getDay(); return '<div class="col" style="gap:4px">' + DORD.map((d) => '<div class="row" style="justify-content:space-between;padding:4px 2px;' + (d === td ? 'font-weight:700;color:var(--ac)' : '') + '"><span>' + DAYF[d] + (d === td ? ' (hoy)' : '') + '</span><span class="' + (d === td ? '' : 'mu2') + '">' + dayTxt(H, d) + '</span></div>').join('') + '</div>'; }
 function infoCard(p) {
   const H = S.hours[p.id], x = ppOf(p), o = openNow(p), mine = ownerOf(p.id) === S.me;
-  return '<div class="card" style="flex-direction:column;align-items:stretch;gap:10px"><div class="row" style="gap:10px"><span class="ico" style="' + (o ? 'background:#183028;color:#9FE8C9' : '') + '">' + svg('clock', 20) + '</span><div class="col" style="gap:2px;flex:1"><b>' + (H ? (o ? 'Abierto ahora' : 'Cerrado ahora') + ' · hoy ' + dayTxt(H, new Date().getDay()).toLowerCase() : 'Horario sin datos') + '</b><span class="mu">' + (H ? (H.conf ? 'Confirmado por el local' : 'Puesto por usuarios, sin confirmar por el local') : 'Nadie lo ha indicado todavía') + '</span></div>' + (H ? '<button class="ghost" data-a="hopen" data-v="' + esc(p.id) + '" style="height:36px">' + (S.hshow === p.id ? 'Ocultar' : 'Semana') + '</button>' : '') + '</div>' +
+  const gq = encodeURIComponent(p.name + ', ' + String(p.zone || '').replace(/, (Vigo|Mos|Redondela)$/, ' $1') + ', Pontevedra'), gm = 'https://www.google.com/maps/search/?api=1&query=' + (p.gla != null ? p.gla + ',' + p.glo : gq), gs = 'https://www.google.com/maps/search/?api=1&query=' + gq, tel = String(p.phone || '').replace(/[^0-9+]/g, ''), canEd = canManP(p.id);
+  const lnk = (href, ic, t, st) => '<a href="' + href + '"' + (href.startsWith('tel:') ? '' : ' target="_blank" rel="noopener"') + ' class="ghost" style="flex:1;min-width:0;height:44px;display:flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;font-weight:700;font-size:14px;color:var(--tx);' + (st || '') + '">' + svg(ic, 16) + t + '</a>';
+  const contact = '<div class="card" style="flex-direction:column;align-items:stretch;gap:10px"><div class="row" style="gap:8px">' + (tel ? lnk('tel:' + tel, 'bell', 'Llamar', 'background:#183028;color:#9FE8C9') : '') + lnk(gm, 'pin', 'Cómo llegar') + lnk(gs, 'google', 'Ver en Google') + '</div>' +
+    (p.addr || tel ? '<span class="mu" style="font-size:13px">' + [p.addr ? esc(p.addr) : '', tel ? esc(p.phone) : ''].filter(Boolean).join(' · ') + '</span>' : '') +
+    (p.gla == null ? '<span class="mu" style="font-size:12px">Ubicación aproximada (centro de ' + esc(zfind(p.zone).n) + '). Las distancias son orientativas.</span>' : '') +
+    (canEd ? '<button class="ghost" data-a="pdata" data-v="' + esc(p.id) + '" style="height:38px;align-self:flex-start">' + svg('edit', 14) + ' Editar teléfono, dirección y ubicación</button>' : '') + '</div>';
+  return contact + '<div class="card" style="flex-direction:column;align-items:stretch;gap:10px"><div class="row" style="gap:10px"><span class="ico" style="' + (o ? 'background:#183028;color:#9FE8C9' : '') + '">' + svg('clock', 20) + '</span><div class="col" style="gap:2px;flex:1"><b>' + (H ? (o ? 'Abierto ahora' : 'Cerrado ahora') + ' · hoy ' + dayTxt(H, new Date().getDay()).toLowerCase() : 'Horario sin datos') + '</b><span class="mu">' + (H ? (H.conf ? 'Confirmado por el local' : 'Puesto por usuarios, sin confirmar por el local') : 'Nadie lo ha indicado todavía') + '</span></div>' + (H ? '<button class="ghost" data-a="hopen" data-v="' + esc(p.id) + '" style="height:36px">' + (S.hshow === p.id ? 'Ocultar' : 'Semana') + '</button>' : '') + '</div>' +
     (H && S.hshow === p.id ? hoursTable(H) : '') + (H ? '<span class="mu" style="font-size:12px">' + svg('warn', 12) + ' En festivos el horario puede variar.</span>' : '') +
     (isAdmin(S.me) || (isBiz(S.me) && !mine) ? '' : '<button class="btn2" data-a="hedit" data-v="' + esc(p.id) + '" style="height:42px">' + svg('edit', 16) + (mine ? ' Editar y confirmar horario' : !H ? ' Añadir horario' : H.conf ? ' ¿Ha cambiado? Avisar al local' : ' Corregir horario') + '</button>') +
     (isBiz(S.me) || isAdmin(S.me) ? '' : '<button class="btn2" data-a="psave" data-v="' + esc(p.id) + '" style="height:42px">' + svg('pin', 16) + ' Guardar sitio en una ruta</button>') + '<div class="row" style="gap:10px;border-top:1px solid var(--line);padding-top:10px"><span class="ico">' + svg('euro', 20) + '</span><div class="col" style="gap:2px;flex:1"><b>' + (x ? eur(x) + ' · unos ' + x + ' € por persona' : 'Precio sin datos') + '</b><span class="mu">' + (x ? 'Estimado con plato y medio por persona' : 'Pon el precio cuando valores un plato') + '</span></div></div></div>';
@@ -1473,6 +1479,15 @@ function sheet() {
   } else if (S.sheet.t === 'ann') {
     const L = S.sheet.L || [];
     b = '<div class="row" style="gap:10px"><span class="ico" style="background:#E5484D;color:#fff">' + svg('shield', 22) + '</span><div class="col" style="gap:2px"><h2>Mensaje de administración</h2><span class="mu">' + (L.length > 1 ? L.length + ' avisos nuevos' : 'Aviso nuevo') + '</span></div></div>' + L.map((n) => '<div class="card" style="flex-direction:column;align-items:stretch;gap:6px;background:var(--s2)"><span style="font-size:16px;line-height:1.45;white-space:pre-wrap">' + esc(n.text) + '</span>' + (n.ts ? '<span class="mu" style="font-size:12px">' + new Date(n.ts).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' }) + '</span>' : '') + '</div>').join('') + '<button class="btn" data-a="annok">' + svg('check', 18) + ' Entendido</button>';
+  } else if (S.sheet.t === 'pdata') {
+    const F = S.pdf;
+    b = '<h2>Datos del local</h2><div class="mu2">' + esc((byId(S.sheet.pid) || {}).name || '') + '</div>' +
+      '<label>Teléfono<div class="field"><input id="pd-phone" data-pd="phone" value="' + esc(F.phone) + '" inputmode="tel" placeholder="Ej.: 986 12 34 56" maxlength="20" style="width:100%"></div></label>' +
+      '<label>Dirección<div class="field"><input id="pd-addr" data-pd="addr" value="' + esc(F.addr) + '" placeholder="Ej.: Rúa Real, 12" maxlength="80" style="width:100%"></div></label>' +
+      '<label>Ubicación exacta <span class="mu">(coordenadas)</span><div class="field"><input id="pd-c" data-pd="c" value="' + esc(F.c) + '" inputmode="decimal" placeholder="42.2376, -8.7206" style="width:100%"></div></label>' +
+      '<span class="mu" style="font-size:12px;line-height:1.4">En Google Maps, mantén pulsado el local y copia los dos números que salen. O, si estás dentro del local, pulsa «Estoy aquí».</span>' +
+      '<button class="btn2" data-a="pdhere">' + svg('locate', 18) + ' Estoy aquí: usar mi ubicación</button>' + (F.err ? '<span class="mu" style="color:#FFB4B4">' + esc(F.err) + '</span>' : '') +
+      '<button class="btn" data-a="pdsave">' + svg('check', 18) + ' Guardar</button>';
   } else if (S.sheet.t === 'plph') {
     const pid = S.sheet.pid, x = (S.plph[pid] || [])[S.sheet.i], man = canManP(pid), adm = isAdmin(S.me);
     if (!x) b = '<h2>Foto</h2><div class="mu2">Esta foto ya no está.</div>';
@@ -1845,6 +1860,11 @@ document.addEventListener('click', (e) => {
   else if (a === 'anndel') S.anns = (S.anns || []).filter((x) => x.id !== v);
   else if (a === 'retoset') { const w = wkNow(); S.weekly = +v < 0 ? null : { wk: w.id, c: WK[+v] }; }
   else if (a === 'annok') { annMarkRead(); S.sheet = null; }
+  else if (a === 'pdata') { const p = byId(v); S.pdf = { phone: p.phone || '', addr: p.addr || '', c: p.gla != null ? p.gla + ', ' + p.glo : '', err: '' }; S.sheet = { t: 'pdata', pid: v }; }
+  else if (a === 'pdhere') { if (!navigator.geolocation) { S.pdf.err = 'Este móvil no deja usar la ubicación.'; } else { navigator.geolocation.getCurrentPosition((pos) => { S.pdf.c = pos.coords.latitude.toFixed(6) + ', ' + pos.coords.longitude.toFixed(6); S.pdf.err = ''; render(); }, () => { S.pdf.err = 'No se ha podido obtener tu ubicación. Revisa que la app tenga permiso de ubicación.'; render(); }, { enableHighAccuracy: true, timeout: 15000 }); S.pdf.err = 'Buscando tu ubicación…'; } }
+  else if (a === 'pdsave') { const F = S.pdf, p = byId(S.sheet.pid), c = String(F.c || '').trim(); let la = null, lo = null;
+    if (c) { const m = c.replace(/[^0-9.,\-\s]/g, ' ').match(/(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)/); la = m ? +m[1] : NaN; lo = m ? +m[2] : NaN; if (!(la > 41 && la < 44 && lo > -10 && lo < -6)) { F.err = 'Las coordenadas no parecen de Galicia. Pégalas como «42.2376, -8.7206».'; return render(); } }
+    p.phone = String(F.phone || '').trim().slice(0, 20) || undefined; p.addr = String(F.addr || '').trim().slice(0, 80) || undefined; if (la != null) { p.gla = la; p.glo = lo; } else { delete p.gla; delete p.glo; } geo(p); if (typeof rebuild === 'function') rebuild(); S.sheet = null; }
   else if (a === 'zreq') { S.mdraft = { kind: 'Zona', text: S.zq.trim() ? 'Falta la zona: ' + S.zq.trim() + ' (concello: )' : '' }; S.sheet = { t: 'msg' }; }
   else if (a === 'zadmin') { S.zf = S.zf || { n: '', m: '', c: '', err: '' }; S.sheet = { t: 'zadmin' }; }
   else if (a === 'zfm') S.zf.m = v;
@@ -1943,6 +1963,7 @@ document.addEventListener('input', (e) => {
   else if (t.dataset.zf) { S.zf[t.dataset.zf] = t.value; S.zf.err = ''; S.zf.ok = ''; return; }
   else if (t.dataset.au) { S.au[t.dataset.au] = t.value; return; }
   else if (t.dataset.annt) { S.annd.text = t.value; const bt = document.querySelector('[data-a=annsend]'); if (bt) bt.disabled = !t.value.trim(); return; }
+  else if (t.dataset.pd) { S.pdf[t.dataset.pd] = t.value; return; }
   else if (t.dataset.nl) S.nl = t.value;
   else if (t.dataset.nlp) S.lnew.pq = t.value;
   else if (t.dataset.bn) S.bnew[t.dataset.bn] = t.value;
@@ -2117,7 +2138,7 @@ async function boot() {
 
 function tutSeen(k) { (k === 's' ? S.stutDone : S.ltutDone)[S.me] = true; const key = 'platos.tut.' + S.me, T = lsGet(key) || {}; T[k] = 1; lsSet(key, T); }
 
-const BUILD = '20261222124058';
+const BUILD = '20261222132510';
 async function checkUpdate() { try { const r = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }); const t = await r.text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD && m[1] !== '__BUILD__') { clearTimeout(SYNC_T); await syncNow(); location.reload(); } } catch (e) {} }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
 setTimeout(checkUpdate, 4000);
