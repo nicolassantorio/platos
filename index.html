@@ -621,7 +621,7 @@ function badgeList(u) {
     { id: 'lcol', n: 'Coleccionista', i: 'list', v: ulistsOf(u).length, th: [3, 5, 8, 12, 20, 30], unit: 'listas creadas' },
     { id: 'lcur', n: 'Buen olfato', i: 'flag', v: ulistsOf(u).reduce((a, l) => a + l.items.length, 0) + savedOf(u).length, th: [5, 15, 30, 60, 120, 250], unit: 'cosas en guardados y listas' },
     { id: 'lsha', n: 'Recomendador', i: 'useradd', v: ulistsOf(u).filter((l) => lvis(l) !== 'private').length, th: [1, 2, 4, 7, 12, 20], unit: 'listas para amigos o públicas' },
-    { id: 'foto', n: 'Fotógrafo', i: 'camera', v: 0, th: [5, 25, 50, 100, 250, 500], unit: 'fotos subidas', note: 'En el prototipo no se suben fotos, así que empieza en 0.' },
+    { id: 'foto', n: 'Fotógrafo', i: 'camera', v: Object.values(S.photos || {}).reduce((a, L) => a + (L || []).filter((x) => x && x.u === u).length, 0) + Object.values(S.plph || {}).reduce((a, L) => a + (L || []).filter((x) => x && x.u === u).length, 0), th: [5, 25, 50, 100, 250, 500], unit: 'fotos subidas (platos y locales)' },
     { id: 'soc', n: 'Alma de la fiesta', i: 'friends', v: u === S.me ? GROUPS : 0, th: [3, 10, 25, 50, 100, 200], unit: 'búsquedas en grupo', note: 'Cuenta las veces que buscas sitio acompañado.' }
   ];
   const CID = { 'Mariscos': 'mar', 'Carnes': 'car', 'Pescados': 'pes', 'Bocadillos y sándwiches': 'boc', 'Empanadas': 'emp', 'Raciones': 'rac' };
@@ -2341,7 +2341,7 @@ async function boot() {
 
 function tutSeen(k) { (k === 's' ? S.stutDone : S.ltutDone)[S.me] = true; const key = 'platos.tut.' + S.me, T = lsGet(key) || {}; T[k] = 1; lsSet(key, T); }
 
-const BUILD = '20261229012650';
+const BUILD = '20261229013150';
 async function checkUpdate() { try { const r = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }); const t = await r.text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD && m[1] !== '__BUILD__') { clearTimeout(SYNC_T); await syncNow(); location.reload(); } } catch (e) {} }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
 setTimeout(checkUpdate, 4000);
