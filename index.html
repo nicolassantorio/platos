@@ -237,32 +237,46 @@ const prOk = (i) => { const F = prF(); if (F.a == null && F.b == null) return tr
 const prBar = () => '<div class="row" style="gap:8px;align-items:center"><span class="mu" style="font-size:13px">' + svg('euro', 14) + ' Precio</span><div class="field" style="flex:1;height:40px"><input id="pr-min" data-dpmin="1" inputmode="decimal" placeholder="mín." value="' + esc(S.dpmin || '') + '" autocomplete="off" style="width:100%"></div><span class="mu">–</span><div class="field" style="flex:1;height:40px"><input id="pr-max" data-dpmax="1" inputmode="decimal" placeholder="máx." value="' + esc(S.dpmax || '') + '" autocomplete="off" style="width:100%"></div></div>';
 function lpTree(L, openAll, leaf) {
   const fam = {}; L.forEach((d) => { const k = famKey(d); (fam[k] = fam[k] || []).push(d); });
-  const F = fams(), O = S.lpopen || {}, out = [];
-  const node = (key, title, sub, ic, k, b, open, lvl) => '<div class="row" style="gap:4px;margin-left:' + lvl * 18 + 'px"><button class="lrow" data-a="lpfam" data-v="' + esc(k) + '"' + (b ? ' data-b="' + esc(b) + '"' : '') + ' style="flex:1;min-width:0;' + (lvl ? '' : 'background:#2A2418') + '"><span class="ico"' + (lvl ? '' : ' style="background:var(--ac);color:var(--acd)"') + '>' + svg(ic, 22) + '</span><span class="col" style="gap:2px"><b style="font-size:15px">' + esc(title) + '</b><span class="mu" style="font-size:12px">' + sub + '</span></span></button><button class="iconbtn" data-a="lptog" data-v="' + esc(key) + '" aria-expanded="' + !!open + '" aria-label="' + (open ? 'Plegar' : 'Desplegar') + ' ' + esc(title) + '" style="width:44px;height:52px;align-self:center"><span style="display:inline-flex;transform:rotate(' + (open ? 90 : 0) + 'deg);transition:transform .15s">' + svg('chev', 20) + '</span></button></div>';
+  const F = fams(), O = S.lpopen || {}, out = [], one = Object.keys(fam).length === 1 && L.length > 1, sh = one ? 18 : 0;
+  const node = (key, title, sub, ic, k, b, open, lvl, n) => '<div class="col" style="gap:10px;padding:12px;border-radius:18px;margin-left:' + lvl * 18 + 'px;background:' + (lvl ? 'var(--s1)' : '#2A2418') + '"><div class="row" style="gap:12px"><span class="ico"' + (lvl ? '' : ' style="background:var(--ac);color:var(--acd)"') + '>' + svg(ic, 22) + '</span><div class="col" style="gap:2px;flex:1;min-width:0"><b style="font-size:16px">' + esc(title) + '</b><span class="mu" style="font-size:12px">' + sub + '</span></div></div><div class="row" style="gap:8px"><button class="btn" data-a="lpfam" data-v="' + esc(k) + '"' + (b ? ' data-b="' + esc(b) + '"' : '') + ' style="flex:1;height:42px;font-size:14px">' + svg('star', 15) + ' Ver sitios</button><button class="btn2" data-a="lptog" data-v="' + esc(key) + '" aria-expanded="' + !!open + '" style="flex:1;height:42px;font-size:14px"><span style="display:inline-flex;transform:rotate(' + (open ? -90 : 90) + 'deg)">' + svg('chev', 15) + '</span>' + (open ? ' Ocultar' : ' Ver qué hay (' + n + ')') + '</button></div></div>';
   Object.keys(fam).sort((a, b) => fam[b].length - fam[a].length || a.localeCompare(b)).forEach((k) => {
     const ds = fam[k], allF = F[k] || ds;
     if (allF.length < 2) { ds.forEach((d) => out.push(leaf(d))); return; }
-    const open = openAll || O['f:' + k];
-    out.push(node('f:' + k, famLabel(k), 'Todos juntos · ' + allF.length + ' tipos · toca para ver dónde', catOf(allF[0]).i, k, '', open, 0));
+    const open = one || openAll || O['f:' + k];
+    if (!one) out.push(node('f:' + k, famLabel(k), 'Todos juntos o uno concreto', catOf(allF[0]).i, k, '', open, 0, new Set(allF.map(baseOf)).size));
     if (!open) return;
     const B = {}; ds.forEach((d) => { const b = baseOf(d); (B[b] = B[b] || []).push(d); });
-    Object.keys(B).sort((a, b) => a.localeCompare(b)).forEach((b) => { const vs = B[b], allB = allF.filter((d) => baseOf(d) === b);
-      if (allB.length < 2) { vs.forEach((d) => out.push('<div style="margin-left:18px">' + leaf(d) + '</div>')); return; }
+    Object.keys(B).sort((a, b) => a.localeCompare(b)).forEach((b) => { const allB = allF.filter((d) => baseOf(d) === b), vars = allB.filter((d) => d !== b), vs = B[b].filter((d) => d !== b);
+      if (!vars.length) { B[b].forEach((d) => out.push('<div style="margin-left:' + (18 - sh) + 'px">' + leaf(d) + '</div>')); return; }
       const ob = openAll || O['b:' + b];
-      out.push(node('b:' + b, b, 'Cualquiera · ' + allB.length + ' variantes', catOf(allB[0]).i, k, b, ob, 1));
-      if (ob) vs.forEach((d) => out.push('<div style="margin-left:36px">' + leaf(d) + '</div>')); });
+      out.push(node('b:' + b, b, 'Cualquiera o una variante concreta', catOf(allB[0]).i, k, b, ob, one ? 0 : 1, vars.length));
+      if (ob) vs.forEach((d) => out.push('<div style="margin-left:' + (36 - sh) + 'px">' + leaf(d) + '</div>')); });
   });
   return '<div class="list">' + out.join('') + '</div>';
 }
+function vCatAll(cn) {
+  const c = CATS.find((x) => x.n === cn) || { n: cn, i: 'plate', d: [] }, all = c.d, F = fams();
+  const g = {}; all.forEach((d) => { const k = famKey(d); (g[k] = g[k] || []).push(d); });
+  const rows = []; P.forEach((p) => { if (!passF(p)) return; let best = null; p.items.forEach((i) => { if (i.st === 'no' || !all.includes(i.d) || !prOk(i)) return; if (!best || (i.avg || 0) > (best.avg || 0)) best = i; }); if (best) rows.push({ p, i: best }); });
+  rows.sort((a, b) => (b.i.avg || 0) - (a.i.avg || 0) || (b.i.cnt || 0) - (a.i.cnt || 0) || distKm(a.p) - distKm(b.p));
+  const chip = (a, v, l, ex) => '<button class="ghost" data-a="' + a + '" data-v="' + esc(v) + '"' + (ex || '') + ' style="height:36px">' + l + '</button>';
+  return '<button class="back" data-a="lpfamback">' + svg('back', 18) + ' Otro plato</button><div class="row" style="gap:10px"><span class="ico">' + svg(c.i, 24) + '</span><h1 style="font-size:26px">' + esc(c.n) + ' · todo</h1></div>' +
+    '<div class="mu2">Abajo tienes los sitios con cualquier plato de ' + esc(c.n.toLowerCase()) + ', de mejor a peor. No hace falta elegir nada más.</div><span class="mu" style="font-size:12px">Si quieres algo más concreto (opcional):</span>' +
+    '<div class="row" style="gap:6px;flex-wrap:wrap">' + Object.keys(g).sort((a, b) => g[b].length - g[a].length).slice(0, 40).map((k) => (F[k] || []).length > 1 ? chip('lpfam', k, esc(famLabel(k)) + ' <span style="opacity:.6">(' + g[k].length + ')</span>') : g[k].map((d) => chip('pick', d, esc(d), ' data-ctx="lp"')).join('')).join('') + '</div>' +
+    prBar() + fbar('platos') + '<div class="mu">' + rows.length + (rows.length === 1 ? ' sitio' : ' sitios') + ' · de mejor a peor nota</div>' +
+    rows.slice(0, 80).map((x, n) => '<button class="card pop" data-a="dish" data-v="' + esc(x.p.id) + '" data-d="' + esc(x.i.d) + '" style="animation-delay:' + Math.min(n, 8) * 40 + 'ms">' + rankBadge(n, 36) + dthumb(x.p.id, x.i.d, 56) + '<div class="col" style="gap:2px;flex:1;min-width:0"><b>' + esc(x.p.name) + '</b><span style="font-size:13px;color:var(--mu2)">' + esc(x.i.d) + '</span>' + cnTag(x.i) + '<span class="mu">' + esc(x.p.zone) + ' · ' + kmTxt(distKm(x.p)) + (x.i.price ? ' · ' + String(x.i.price).replace('.', ',') + ' €' : '') + '</span></div><div class="star">' + (x.i.avg != null ? starsTxt(x.i.avg) : '<span class="mu" style="font-size:12px">Sin nota</span>') + '</div></button>').join('') + noVal();
+}
 function vFam() {
+  if (S.lpfam.c) return vCatAll(S.lpfam.c);
   const F = fams(), k = S.lpfam.k, all = F[k] || [], bs = S.lpfam.b, ds = bs ? all.filter((d) => baseOf(d) === bs) : all;
   const bases = {}; all.forEach((d) => { const b0 = baseOf(d); bases[b0] = (bases[b0] || 0) + 1; });
   const rows = []; P.forEach((p) => { if (!passF(p)) return; let best = null; p.items.forEach((i) => { if (i.st === 'no' || !ds.includes(i.d) || !prOk(i)) return; if (!best || (i.avg || 0) > (best.avg || 0)) best = i; }); if (best) rows.push({ p, i: best }); });
   rows.sort((a, b) => (b.i.avg || 0) - (a.i.avg || 0) || (b.i.cnt || 0) - (a.i.cnt || 0) || distKm(a.p) - distKm(b.p));
   const chip = (a, v, l, on, extra) => '<button class="ghost" data-a="' + a + '" data-v="' + esc(v) + '"' + (extra || '') + ' style="height:36px;' + (on ? 'background:var(--ac);color:var(--acd);font-weight:700' : '') + '">' + l + '</button>';
-  return '<button class="back" data-a="lpfamback">' + svg('back', 18) + (bs ? ' ' + esc(famLabel(k)) : ' Otro plato') + '</button><div class="row" style="gap:10px"><span class="ico">' + svg(catOf(all[0] || '').i, 24) + '</span><h1 style="font-size:26px">' + esc(bs || famLabel(k) + ' · todos') + '</h1></div>' +
-    '<div class="mu2">' + (bs ? 'Afina más eligiendo una variante, o mira dónde están mejor todas juntas.' : 'Ves todos juntos. Si quieres algo más concreto, toca un tipo.') + '</div>' +
-    '<div class="row" style="gap:6px;flex-wrap:wrap">' + (bs ? ds.map((d) => chip('pick', d, esc(d.includes(' · ') ? d.split(' · ')[1] : d), false, ' data-ctx="lp"')).join('') : Object.keys(bases).sort((a, b) => bases[b] - bases[a]).slice(0, 40).map((b0) => bases[b0] > 1 ? chip('lpfamb', b0, esc(b0) + ' <span style="opacity:.6">(' + bases[b0] + ')</span>', false) : chip('pick', b0, esc(b0), false, ' data-ctx="lp"')).join('')) + '</div>' +
+  return '<button class="back" data-a="lpfamback">' + svg('back', 18) + (bs ? ' ' + esc(famLabel(k)) : ' Otro plato') + '</button><div class="row" style="gap:10px"><span class="ico">' + svg(catOf(all[0] || '').i, 24) + '</span><h1 style="font-size:26px">' + esc(bs ? bs + ' · todas' : famLabel(k) + ' · todos') + '</h1></div>' +
+    '<div class="mu2">' + (bs ? 'Abajo tienes los sitios con cualquier ' + esc(bs.toLowerCase()) + ', de mejor a peor. No hace falta elegir nada más.' : 'Abajo tienes todos juntos, de mejor a peor. No hace falta elegir nada más.') + '</div>' +
+    (bs && !ds.some((d) => d !== bs) ? '' : '<span class="mu" style="font-size:12px">Si quieres algo más concreto (opcional):</span>') +
+    '<div class="row" style="gap:6px;flex-wrap:wrap">' + (bs ? ds.filter((d) => d !== bs).map((d) => chip('pick', d, esc(d.includes(' · ') ? d.split(' · ')[1] : d), false, ' data-ctx="lp"')).join('') : Object.keys(bases).sort((a, b) => bases[b] - bases[a]).slice(0, 40).map((b0) => all.some((d) => d !== b0 && baseOf(d) === b0) ? chip('lpfamb', b0, esc(b0) + ' <span style="opacity:.6">(' + bases[b0] + ')</span>', false) : chip('pick', b0, esc(b0), false, ' data-ctx="lp"')).join('')) + '</div>' +
     prBar() + fbar('platos') + '<div class="mu">' + rows.length + (rows.length === 1 ? ' sitio' : ' sitios') + ' · de mejor a peor nota</div>' +
     rows.slice(0, 80).map((x, n) => '<button class="card pop" data-a="dish" data-v="' + esc(x.p.id) + '" data-d="' + esc(x.i.d) + '" style="animation-delay:' + Math.min(n, 8) * 40 + 'ms">' + rankBadge(n, 36) + dthumb(x.p.id, x.i.d, 56) + '<div class="col" style="gap:2px;flex:1;min-width:0"><b>' + esc(x.p.name) + '</b><span style="font-size:13px;color:var(--mu2)">' + esc(x.i.d) + '</span>' + cnTag(x.i) + '<span class="mu">' + esc(x.p.zone) + ' · ' + kmTxt(distKm(x.p)) + (x.i.price ? ' · ' + String(x.i.price).replace('.', ',') + ' €' : '') + '</span></div><div class="star">' + (x.i.avg != null ? starsTxt(x.i.avg) : '<span class="mu" style="font-size:12px">Sin nota</span>') + '</div></button>').join('') + noVal();
 }
@@ -762,7 +776,7 @@ function dishPicker(st, ctx, isOn, rightFor, pu) {
   const canProp = (ctx === 'add' || ctx === 'ba') && !isSusp(S.me, 'prop'), propBtn = (nm2, c2) => canProp ? '<button class="lrow" data-a="pfopen" data-ctx="' + ctx + '" data-v="' + esc(nm2 || '') + '" data-c="' + esc(c2 || '') + '" style="border:1px dashed #3E4247;background:none"><span class="ico" style="background:var(--ac);color:var(--acd)">' + svg('plus', 22) + '</span><span class="col" style="gap:2px"><b style="font-size:15px">' + (nm2 ? 'Proponer «' + esc(nm2) + '»' : '¿No está? Proponer un plato') + '</b><span class="mu">Pones el tipo y qué es; sale al momento para todos</span></span></button>' : '';
   let h = '<div class="search">' + svg('search', 20) + '<input id="q-' + ctx + '" data-q="' + ctx + '" placeholder="Busca un plato" value="' + esc(st.q) + '" type="search" enterkeyhint="search" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Buscar plato" autocomplete="off"></div>';
   if (q) { const ix = cnIndex(), nq = nrm(q), hits = D.dishes.filter((d) => nrm(d).includes(nq) || (ix[d] || '').includes(nq)); return h + (hits.length ? (ctx === 'lp' ? lpTree(hits, hits.length <= 40, rowOne) : rows(hits)) : '<div class="mu">Ningún plato se llama así' + (canProp ? '.' : '. En la app real podrás proponerlo.') + '</div>') + propBtn(st.q.trim()); }
-  if (st.cat) { const c = CATS.find((x) => x.n === st.cat); if (ctx === 'lp') return h + '<button class="back" data-a="catback" data-ctx="lp">' + svg('back', 18) + ' Todos los tipos</button><button class="card" data-a="catback" data-ctx="lp" aria-label="Volver a todos los tipos" style="gap:12px;outline:2px solid var(--ac);background:#2E2618"><span class="ico">' + svg(c.i, 22) + '</span><b style="flex:1;font-size:17px;text-align:left">' + esc(c.n) + '</b><span class="mu" style="font-size:12px">Toca para volver</span></button>' + lpTree(c.d, false, rowOne); return h + '<div class="card" style="gap:12px;outline:2px solid var(--ac);background:#2E2618"><span class="ico">' + svg(c.i, 22) + '</span><b style="flex:1;font-size:17px">' + esc(c.n) + '</b><button class="iconbtn" data-a="catback" data-ctx="' + ctx + '" aria-label="Cambiar categoría" style="width:36px;height:36px">' + svg('x', 16) + '</button></div>' + rowsG(c.d) + propBtn('', c.n); }
+  if (st.cat) { const c = CATS.find((x) => x.n === st.cat); if (ctx === 'lp') return h + '<button class="back" data-a="catback" data-ctx="lp">' + svg('back', 18) + ' Todos los tipos</button><button class="card" data-a="catback" data-ctx="lp" aria-label="Volver a todos los tipos" style="gap:12px;outline:2px solid var(--ac);background:#2E2618"><span class="ico">' + svg(c.i, 22) + '</span><b style="flex:1;font-size:17px;text-align:left">' + esc(c.n) + '</b><span class="mu" style="font-size:12px">Toca para volver</span></button>' + '<button class="btn" data-a="lpfam" data-v="" data-c="' + esc(c.n) + '" style="height:46px">' + svg('star', 16) + ' Ver sitios con cualquier plato de ' + esc(c.n.toLowerCase()) + '</button><span class="mu" style="font-size:12px">O elige algo más concreto:</span>' + lpTree(c.d, false, rowOne); return h + '<div class="card" style="gap:12px;outline:2px solid var(--ac);background:#2E2618"><span class="ico">' + svg(c.i, 22) + '</span><b style="flex:1;font-size:17px">' + esc(c.n) + '</b><button class="iconbtn" data-a="catback" data-ctx="' + ctx + '" aria-label="Cambiar categoría" style="width:36px;height:36px">' + svg('x', 16) + '</button></div>' + rowsG(c.d) + propBtn('', c.n); }
   return h + '<div class="cgrid">' + CATS.map((c) => '<button class="cbtn" data-a="cat" data-ctx="' + ctx + '" data-v="' + esc(c.n) + '"><span class="ico">' + svg(c.i, 24) + '</span><b>' + esc(c.n) + '</b><span class="n">' + c.d.length + (c.d.length === 1 ? ' plato' : ' platos') + '</span></button>').join('') + '</div>' + propBtn('');
 }
 function vPropForm() {
@@ -2313,7 +2327,7 @@ document.addEventListener('click', (e) => {
   else if (a === 'xdish') { S.tab = 'search'; S.lmode = 'platos'; S.lpfam = null; S.lpdish = v; S.detail = null; top = true; }
   else if (a === 'xfam') { S.tab = 'search'; S.lmode = 'platos'; S.lpdish = null; S.lpfam = { k: v, b: b.dataset.b || null }; S.detail = null; top = true; }
   else if (a === 'modosok') { try { localStorage.setItem('platos.modos.' + S.me, '1'); } catch (e) {} }
-  else if (a === 'lpfam') { S.lpfam = { k: v, b: b.dataset.b || null }; S.lpdish = null; top = true; }
+  else if (a === 'lpfam') { S.lpfam = { k: v, b: b.dataset.b || null, c: b.dataset.c || null }; S.lpdish = null; top = true; }
   else if (a === 'lpfamb') { S.lpfam.b = v; top = true; }
   else if (a === 'lpfamback') { if (S.lpfam && S.lpfam.b) S.lpfam.b = null; else S.lpfam = null; top = true; }
   else if (a === 'bkgo') { if (typeof doBackup === 'function') doBackup(v === '1'); return; }
@@ -2707,7 +2721,7 @@ async function boot() {
 
 function tutSeen(k) { (k === 's' ? S.stutDone : S.ltutDone)[S.me] = true; const key = 'platos.tut.' + S.me, T = lsGet(key) || {}; T[k] = 1; lsSet(key, T); }
 
-const BUILD = '20261231011939';
+const BUILD = '20261231015938';
 async function checkUpdate() { try { const r = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }); const t = await r.text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD && m[1] !== '__BUILD__') { clearTimeout(SYNC_T); await syncNow(); await flushOutbox(); if (SYNC_BAD || pendingCount() || UPL) return; location.reload(); } } catch (e) {} }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
 setTimeout(checkUpdate, 4000);
