@@ -1,13 +1,6 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta name="description" content="App para valorar platos y decidir dónde comer.">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Platos">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-180.png">
-<link rel="manifest" href="manifest.webmanifest">
-
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0F1012">
@@ -83,6 +76,12 @@ label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mu)}
 .t-platino{background:linear-gradient(145deg,#FFFFFF,#D9DEF2 50%,#8E96BE);color:#1E2340;box-shadow:0 0 0 3px #6A72A0}
 .t-estelar{background:radial-gradient(circle at 30% 25%,#FFFFFF 0 1px,transparent 2px),radial-gradient(circle at 72% 30%,#FFFFFF 0 1px,transparent 2px),radial-gradient(circle at 60% 78%,#FFE9A8 0 1.2px,transparent 2.5px),radial-gradient(circle at 22% 70%,#BFD4FF 0 1px,transparent 2px),radial-gradient(circle at 50% 50%,#6C3BEB,#26145E 60%,#0A0820);color:#FFFFFF;box-shadow:0 0 0 3px #8B6CFF,0 0 14px rgba(139,108,255,.55)}
 .t-estelar svg{filter:drop-shadow(0 0 3px #C9B8FF)}
+.t-interestelar{background:conic-gradient(from 0deg,#FF4FD8,#7A5CFF,#3DE0FF,#5CFFB0,#FFE66B,#FF4FD8);color:#fff;box-shadow:0 0 0 3px #fff,0 0 18px rgba(255,79,216,.7),0 0 34px rgba(61,224,255,.45);animation:interglow 2.4s ease-in-out infinite}
+.t-interestelar::before{content:"";position:absolute;inset:-45%;background:conic-gradient(from 0deg,transparent 0 68%,rgba(255,255,255,.95) 78%,transparent 88%);animation:interspin 2.8s linear infinite}
+.t-interestelar svg{position:relative;z-index:1;filter:drop-shadow(0 0 4px #fff)}
+@keyframes interspin{to{transform:rotate(360deg)}}
+@keyframes interglow{50%{box-shadow:0 0 0 3px #fff,0 0 28px rgba(255,79,216,.95),0 0 54px rgba(61,224,255,.7)}}
+@media (prefers-reduced-motion:reduce){.t-interestelar,.t-interestelar::before{animation:none}}
 .sel{appearance:none;-webkit-appearance:none;height:40px;border-radius:20px;border:1px solid var(--line);background:var(--s1) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23A4A8AE' stroke-width='3'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center;color:var(--tx);padding:0 32px 0 14px;font-size:14px;font-weight:600}
 .sug{border:1px dashed #3E4247;background:none;height:36px;border-radius:18px;padding:0 12px 0 8px;display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mu2)}
 .sug svg{color:var(--ac)}
@@ -238,7 +237,7 @@ const prBar = () => '<div class="row" style="gap:8px;align-items:center"><span c
 function lpTree(L, openAll, leaf, inCat) {
   const fam = {}; L.forEach((d) => { const k = famKey(d); (fam[k] = fam[k] || []).push(d); });
   const F = fams(), O = S.lpopen || {}, out = [], one = !!inCat && Object.keys(fam).length === 1 && L.length > 1, sh = one ? 18 : 0;
-  const node = (key, title, sub, ic, k, b, open, lvl, n) => '<div class="col" style="gap:10px;padding:12px;border-radius:18px;margin-left:' + lvl * 18 + 'px;background:' + (lvl ? 'var(--s1)' : '#2A2418') + ';' + (lvl ? 'border-left:3px solid rgba(255,138,61,.45)' : '') + (open ? ';outline:1.5px solid rgba(255,138,61,.6)' : '') + '"><div class="row" style="gap:12px"><span class="ico"' + (lvl ? '' : ' style="background:var(--ac);color:var(--acd)"') + '>' + svg(ic, 22) + '</span><div class="col" style="gap:2px;flex:1;min-width:0"><b style="font-size:16px">' + esc(title) + '</b><span class="mu" style="font-size:12px">' + sub + '</span></div></div><div class="row" style="gap:8px"><button class="btn" data-a="lpfam" data-v="' + esc(k) + '"' + (b ? ' data-b="' + esc(b) + '"' : '') + ' style="flex:1;height:38px;font-size:14px">' + svg('star', 14) + ' Ver sitios</button><button class="btn2" data-a="lptog" data-v="' + esc(key) + '" aria-expanded="' + !!open + '" style="flex:1;height:38px;font-size:14px;background:none;border:1px solid var(--line)"><span style="display:inline-flex;transform:rotate(' + (open ? -90 : 90) + 'deg)">' + svg('chev', 15) + '</span>' + (open ? ' Ocultar' : ' Ver qué hay (' + n + ')') + '</button></div></div>';
+  const node = (key, title, sub, ic, k, b, open, lvl, n) => '<div class="row" style="gap:6px;align-items:center;margin-left:' + lvl * 14 + 'px;' + (lvl ? 'border-left:2px solid #34383D;padding-left:8px' : '') + '"><button class="lrow" data-a="lpfam" data-v="' + esc(k) + '"' + (b ? ' data-b="' + esc(b) + '"' : '') + ' style="flex:1;min-width:0' + (open ? ';outline:1.5px solid rgba(255,138,61,.55)' : '') + '"><span class="ico">' + svg(ic, 20) + '</span><span class="col" style="gap:2px"><b style="font-size:15px">' + esc(title) + '</b><span class="mu" style="font-size:12px">' + (b ? 'Cualquiera' : 'Todos') + ' · toca para ver sitios</span></span></button><button data-a="lptog" data-v="' + esc(key) + '" aria-expanded="' + !!open + '" aria-label="' + (open ? 'Ocultar' : 'Ver') + ' lo que hay dentro de ' + esc(title) + '" style="flex:0 0 auto;height:44px;padding:0 12px;border-radius:14px;border:1px solid var(--line);background:none;color:' + (open ? 'var(--ac)' : 'var(--mu2)') + ';font-weight:700;font-size:13px;display:flex;align-items:center;gap:4px">' + (open ? 'Ocultar' : n) + '<span style="display:inline-flex;transform:rotate(' + (open ? -90 : 90) + 'deg)">' + svg('chev', 14) + '</span></button></div>';
   Object.keys(fam).sort((a, b) => fam[b].length - fam[a].length || a.localeCompare(b)).forEach((k) => {
     const ds = fam[k], allF = F[k] || ds;
     if (allF.length < 2) { ds.forEach((d) => out.push(leaf(d))); return; }
@@ -250,7 +249,7 @@ function lpTree(L, openAll, leaf, inCat) {
       if (!vars.length) { B[b].forEach((d) => out.push('<div style="margin-left:' + (18 - sh) + 'px">' + leaf(d) + '</div>')); return; }
       const ob = openAll || O['b:' + b];
       out.push(node('b:' + b, b, 'Cualquiera o una variante concreta', catOf(allB[0]).i, k, b, ob, one ? 0 : 1, vars.length));
-      if (ob) vs.forEach((d) => out.push('<div style="margin-left:' + (36 - sh) + 'px;border-left:3px solid rgba(255,138,61,.3);padding-left:6px">' + leaf(d) + '</div>')); });
+      if (ob) vs.forEach((d) => out.push('<div style="margin-left:' + (28 - sh) + 'px;border-left:2px solid #34383D;padding-left:8px">' + leaf(d) + '</div>')); });
   });
   return '<div class="list">' + out.join('') + '</div>';
 }
@@ -737,7 +736,7 @@ const starsTxt = (v) => '★ ' + f(v);
 const head = (title, backA, backL) => (backA ? '<button class="back" data-a="' + backA + '">' + svg('back', 18) + ' ' + backL + '</button>' : '') + '<h1>' + title + '</h1>';
 
 /* ---------- insignias por niveles ---------- */
-const TIERS = [['bronce', 'Bronce'], ['plata', 'Plata'], ['oro', 'Oro'], ['platino', 'Platino'], ['diamante', 'Diamante'], ['estelar', 'Estelar']];
+const TIERS = [['bronce', 'Bronce'], ['plata', 'Plata'], ['oro', 'Oro'], ['platino', 'Platino'], ['diamante', 'Diamante'], ['estelar', 'Estelar']], TIER7 = ['interestelar', 'Interestelar'];
 const BGROUPS = ['Súper insignia', 'Tipos de comida', 'Platos estrella', 'Explorar y constancia', 'Listas', 'Social'];
 const MARTA_LV = { tort: 6, mar: 5, car: 4, pes: 3, boc: 2, emp: 1, rac: 0, pul: 6, cro: 3, gas: 5, exp: 4, red: 2, furo: 1, fiel: 3, pio: 6, foto: 0, soc: 2, exi: 1 };
 function badgeList(u) {
@@ -768,10 +767,10 @@ function badgeList(u) {
   L.splice(1, 0, ...CATS.map((c) => ({ id: CID[c.n] || 'c-' + c.n, n: CN[c.n] || 'Fan de ' + c.n.toLowerCase(), i: c.i, v: cat(c.n), th: [5, 15, 30, 60, 120, 250], unit: 'platos de ' + c.n.toLowerCase() })));
   L.forEach((b) => { b.g = (CID[Object.keys(CID).find((k) => CID[k] === b.id)] || b.id.startsWith('c-')) ? 'Tipos de comida' : ['tort', 'pul', 'cro'].includes(b.id) ? 'Platos estrella' : ['lcol', 'lcur', 'lsha'].includes(b.id) ? 'Listas' : ['foto', 'soc', 'critico', 'chef', 'carto'].includes(b.id) ? 'Social' : 'Explorar y constancia'; });
   L.forEach((b) => { b.lv = b.th.filter((t) => b.v >= t).length; b.next = b.th[b.lv]; b.tier = b.lv ? TIERS[b.lv - 1] : null; });
-  { const sum = L.reduce((a, b) => a + b.lv, 0), sb = { id: 'leyenda', n: 'Leyenda de Platos', i: 'medal', v: sum, th: [5, 12, 20, 30, 45, 60], unit: 'niveles sumando todas tus insignias', note: 'La súper insignia: sube cuando subes cualquiera de las demás. Es solo un reconocimiento.', g: 'Súper insignia' }; sb.lv = sb.th.filter((t) => sb.v >= t).length; sb.next = sb.th[sb.lv]; sb.tier = sb.lv ? TIERS[sb.lv - 1] : null; L.unshift(sb); }
+  { const sum = L.reduce((a, b) => a + b.lv, 0), sb = { id: 'leyenda', n: 'Leyenda de Platos', i: 'medal', v: sum, th: [30, 60, 90, 120, 150, 185, 220], unit: 'niveles sumando todas tus insignias', note: 'La súper insignia: sube cuando subes cualquiera de las demás. Es la única con un 7.º nivel, Interestelar. Es solo un reconocimiento.', g: 'Súper insignia' }; sb.lv = sb.th.filter((t) => sb.v >= t).length; sb.next = sb.th[sb.lv]; sb.tier = sb.lv ? (sb.lv === 7 ? TIER7 : TIERS[sb.lv - 1]) : null; L.unshift(sb); }
   return L;
 }
-const tmedal = (ic, lv, s, sq) => '<span class="medal t-' + TIERS[lv - 1][0] + (sq ? ' sq' : '') + '" style="width:' + s + 'px;height:' + s + 'px">' + svg(ic, Math.round(s * .5), 1.9) + '</span>';
+const tmedal = (ic, lv, s, sq) => '<span class="medal t-' + (lv === 7 ? TIER7 : TIERS[lv - 1])[0] + (sq ? ' sq' : '') + '" style="width:' + s + 'px;height:' + s + 'px">' + svg(ic, Math.round(s * .5), 1.9) + '</span>';
 const medal = (b, s) => '<span class="medal t-' + (b.tier ? b.tier[0] : 'none') + '" style="width:' + s + 'px;height:' + s + 'px">' + svg(b.tier ? b.i : 'lock', Math.round(s * .46), 1.9) + '</span>';
 
 /* ---------- selector de platos ---------- */
@@ -1670,7 +1669,7 @@ function vEditp() {
 }
 function vUl() {
   const V = S.ulv, mine = V.u === S.me, L = ulistsOf(V.u).filter((l) => mine || canViewL(V.u, l));
-  if (!V.id) return head(mine ? 'Tus listas' : 'Listas de ' + nm(V.u), 'closeul', mine ? 'Perfil' : 'Volver') + (mine ? '<button class="addbig" data-a="lnewopen" style="--pc:var(--ac);--pt:rgba(255,138,61,.12)"><span class="plus">' + svg('plus', 20, 2.6) + '</span><span class="col" style="gap:1px;align-items:flex-start"><b style="font-size:16px">Nueva lista</b><span style="font-size:12px;opacity:.8">Menús, platos de un local o rutas de sitios</span></span></button>' + '<div class="card warm" style="gap:12px;align-items:flex-start"><span class="ico" style="background:var(--ac);color:var(--acd)">' + svg('list', 20) + '</span><div class="col" style="gap:4px;flex:1"><b>¿Para qué sirven las listas?</b><span class="mu2" style="font-size:14px;line-height:1.45">Son colecciones con nombre que tú creas. Hay tres tipos: <b>menú</b> (platos que pides juntos, por ejemplo «Mi cena ideal»), <b>platos de un local</b> (lo que pides en un sitio) y <b>ruta de sitios</b> (bares para ir de tapas). Puedes dejarlas privadas, para tus amigos o públicas.</span></div></div>' + savedCard() + '<div class="card" style="gap:10px;align-items:flex-start"><span class="ico">' + svg('search', 18) + '</span><span class="mu2" style="flex:1;line-height:1.45">En «¿Dónde comemos?» cada persona tiene un botón <b>Menú</b>: puedes cargar tus menús, los de tus amigos y los públicos de quien sigues.</span></div><button class="ghost" data-a="ltutgo" style="align-self:flex-start;height:36px">' + svg('book', 15) + ' Ver tutorial de listas</button>' : '') + (L.length ? '' : '<div class="mu2">Aún no hay listas.</div>') +
+  if (!V.id) return head(mine ? 'Tus listas' : 'Listas de ' + nm(V.u), 'closeul', mine ? 'Perfil' : 'Volver') + (mine ? '<button class="addbig" data-a="lnewopen" style="--pc:var(--ac);--pt:rgba(255,138,61,.12)"><span class="plus">' + svg('plus', 20, 2.6) + '</span><span class="col" style="gap:1px;align-items:flex-start"><b style="font-size:16px">Nueva lista</b><span style="font-size:12px;opacity:.8">Menús, platos de un local o rutas de sitios</span></span></button>' + savedCard() + '<button class="ghost" data-a="ltutgo" style="align-self:flex-start;height:36px">' + svg('book', 15) + ' Ver tutorial de listas</button>' : '') + (L.length ? '' : '<div class="mu2">Aún no hay listas.</div>') +
     (mine ? (function () { const sv = lsavOf(S.me).map((k) => { const [u, id] = ownerKey(k), l = ulistsOf(u).find((x) => x.id === id); return l && canViewL(u, l) ? { u, l, key: k, fr: fl(S.me, u) && fl(u, S.me) } : null; }).filter(Boolean); return '<div class="col" style="gap:8px"><div class="row" style="gap:8px"><span style="color:var(--ac);display:inline-flex">' + svg('bookmark', 18) + '</span><h2>Listas guardadas de otros</h2><span class="mu">' + sv.length + '</span></div>' + (sv.length ? sv.map(lRowX).join('') : '<div class="mu2">Cuando guardes una lista de otra persona, aparecerá aquí.</div>') + '</div>'; })() : '') +
     ['dish', 'local', 'place'].map((kd) => { const g = L.filter((l) => lkOf(l) === kd); return g.length ? '<div class="col" style="gap:8px"><div class="row" style="gap:8px"><span style="color:var(--ac);display:inline-flex">' + svg(LK[kd][1], 18) + '</span><h2>' + { dish: 'Menús', local: 'Platos de un local', place: 'Rutas de sitios' }[kd] + '</h2><span class="mu">' + g.length + '</span></div>' + g.map((l) => '<button class="card" data-a="ulopen" data-v="' + l.id + '"><span class="ico" style="width:52px;height:52px;border-radius:14px;background:' + coverBg(l) + ';color:#fff">' + lic(l, 22) + '</span><div class="col" style="gap:2px;flex:1"><b>' + esc(l.t) + '</b><span class="mu">' + (l.neg ? 'No me gustan · ' : lkOf(l) === 'local' && byId(l.pid) ? esc(byId(l.pid).name) + ' · ' : '') + l.items.length + (l.items.length === 1 ? ' elemento' : ' elementos') + ' · ' + svg(VISL[lvis(l)][1], 11) + ' ' + VISL[lvis(l)][0] + '</span></div>' + svg('chev', 18) + '</button>').join('') + '</div>' : ''; }).join('');
   const l = ulistsOf(V.u).find((x) => x.id === V.id), kd = lkOf(l), q2 = (S.ulq || '').trim().toLowerCase();
@@ -1692,7 +1691,7 @@ function vSaved2() {
   const tried = all.filter((x) => x.mine != null), todo = all.filter((x) => x.mine == null);
   const sl = ((S.lsav || {})[S.me] || []).map((x) => { const j = x.indexOf(':'), u = x.slice(0, j), id = x.slice(j + 1), l = ulistsOf(u).find((y) => y.id === id); return l && canViewL(u, l) ? { u, l } : null; }).filter(Boolean), myl = ulistsOf(S.me).filter((l) => !l.neg);
   const big = '<div class="tabs2" role="tablist" style="padding:4px"><button class="' + (k === 'platos' ? 'on' : '') + '" data-a="svk" data-v="platos" role="tab" aria-selected="' + (k === 'platos') + '" style="height:46px;font-size:14px">' + svg('plate', 15) + ' Platos · ' + all.length + '</button><button class="' + (k === 'sitios' ? 'on' : '') + '" data-a="svk" data-v="sitios" role="tab" aria-selected="' + (k === 'sitios') + '" style="height:46px;font-size:14px">' + svg('store', 15) + ' Sitios · ' + savedOf(S.me).filter((x) => x.startsWith('p:') && byId(x.slice(2))).length + '</button><button class="' + (k === 'listas' ? 'on' : '') + '" data-a="svk" data-v="listas" role="tab" aria-selected="' + (k === 'listas') + '" style="height:46px;font-size:14px">' + svg('list', 15) + ' Listas · ' + (sl.length + myl.length) + '</button></div>';
-  let h = head('Guardados', 'svclose', 'Volver') + '<div class="card warm" style="gap:12px;align-items:flex-start"><span class="ico" style="background:var(--ac);color:var(--acd)">' + svg('bookmarkf', 20) + '</span><div class="col" style="gap:4px;flex:1"><b>Tu lista de pendientes</b><span class="mu2" style="font-size:14px;line-height:1.45">Guarda lo que quieras probar o visitar. <b>Platos:</b> toca ' + svg('bookmark', 12) + ' en la ficha de un plato. <b>Sitios:</b> «Guardar sitio» en la ficha del local. <b>Listas:</b> las tuyas y las que guardes de otros. Solo lo ves tú.</span></div></div>' + big;
+  let h = head('Guardados', 'svclose', 'Volver') + big;
   if (k === 'sitios') { const PL = savedOf(S.me).filter((x) => x.startsWith('p:')).map((x) => byId(x.slice(2))).filter(Boolean);
     return h + (PL.length ? '<div class="col" style="gap:10px">' + PL.map((p) => { const stt = placeStats(p); return '<div class="row" style="gap:6px"><button class="card" data-a="open" data-v="' + esc(p.id) + '" style="flex:1;min-width:0;gap:12px">' + pthumb(p.id, 56) + '<div class="col" style="gap:2px;flex:1;min-width:0"><b>' + esc(p.name) + '</b><span class="mu">' + esc(typesOf(p).slice(0, 2).join(' · ') || 'Sitio') + '</span><span class="mu">' + esc(p.zone) + ' · ' + kmTxt(homeKm(p)) + '</span></div><div class="star">' + (stt && stt.m != null ? starsTxt(stt.m) : '<span class="mu" style="font-size:12px">Sin notas</span>') + '</div></button><button class="iconbtn" data-a="psvtog" data-v="' + esc(p.id) + '" aria-label="Quitar de guardados" style="color:var(--ac);align-self:center">' + svg('bookmarkf', 18) + '</button></div>'; }).join('') + '</div>' :
       '<div class="card" style="gap:12px;align-items:flex-start"><span class="ico">' + svg('bookmark', 20) + '</span><div class="col" style="gap:4px;flex:1"><b>Aún no tienes sitios guardados</b><span class="mu">En la ficha de cualquier sitio toca «Guardar sitio» y lo tendrás aquí para ir otro día.</span></div></div>');
@@ -2117,10 +2116,10 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-a]'); if (!b) return;
   const a = b.dataset.a, v = b.dataset.v, L = S.ls; let top = false;
   if (a === 'shut') { if (e.target !== b && b.classList.contains('shade')) return; if (S.sheet && S.sheet.t === 'crop') { if (b.classList.contains('shade')) return; S.crop = null; } if (S.sheet && S.sheet.t === 'people' && !L.with.length) L.who = 'solo'; S.sheet = null; }
-  else if (a === 'tab') { S.stut = null; S.ltut = null; S.editp = false; S.svv = false; S.dview = null; S.tut = false; S.tutOpen = null; S.sheet = null; S.privAnim = false; S.about = false; S.ulq = ''; S.ahist = null; S.ulv = null; S.pbalbum = null; S.fopen = null; S.hedit = null; S.ba = null; S.pf = null; S.bizp = false; S.settings = false; S.notifs = false; S.wrap = null; S.prefv = false; S.usearch = false; S.flist = null; if (v !== 'profile') S.adm = null; if (v === 'search' && S.tab === 'search') { S.lmode = 'sitios'; S.lpfam = null; S.lpdish = null; } S.tab = v; S.detail = S.friend = S.plist = S.rdet = null; S.album = S.settings = false; top = true; }
+  else if (a === 'tab') { S.svBack = false; S.stut = null; S.ltut = null; S.editp = false; S.svv = false; S.dview = null; S.tut = false; S.tutOpen = null; S.sheet = null; S.privAnim = false; S.about = false; S.ulq = ''; S.ahist = null; S.ulv = null; S.pbalbum = null; S.fopen = null; S.hedit = null; S.ba = null; S.pf = null; S.bizp = false; S.settings = false; S.notifs = false; S.wrap = null; S.prefv = false; S.usearch = false; S.flist = null; if (v !== 'profile') S.adm = null; if (v === 'search' && S.tab === 'search') { S.lmode = 'sitios'; S.lpfam = null; S.lpdish = null; } S.tab = v; S.detail = S.friend = S.plist = S.rdet = null; S.album = S.settings = false; top = true; }
   else if (a === 'gosearch') { S.tab = 'search'; S.lmode = 'plan'; S.detail = null; S.ls = { step: 'style', who: 'grupo', style: null, with: [], prio: 'mutua', addFor: null, cat: null, q: '' }; S.sel = { me: [] }; top = true; }
-  else if (a === 'open') { S.dview = null; S.ulv = null; S.notifs = false; S.detail = v; S.sheet = null; S.dtab = 'carta'; S.dq = ''; top = true; }
-  else if (a === 'close') { S.detail = null; top = true; }
+  else if (a === 'open') { if (S.svv) { S.svv = false; S.svBack = true; } S.dview = null; S.ulv = null; S.notifs = false; S.detail = v; S.sheet = null; S.dtab = 'carta'; S.dq = ''; top = true; }
+  else if (a === 'close') { S.detail = null; if (S.svBack) { S.svv = true; S.svBack = false; } top = true; }
   else if (a === 'friend') { S.notifs = false; S.friend = v; S.detail = null; S.settings = false; top = true; }
   else if (a === 'closefriend') { S.friend = null; top = true; }
   else if (a === 'together') { S.friend = null; S.tab = 'search'; S.ls = { step: 'style', who: 'grupo', style: null, with: [v], prio: 'mutua', addFor: null, cat: null, q: '' }; top = true; }
@@ -2744,7 +2743,7 @@ async function boot() {
 
 function tutSeen(k) { (k === 's' ? S.stutDone : S.ltutDone)[S.me] = true; const key = 'platos.tut.' + S.me, T = lsGet(key) || {}; T[k] = 1; lsSet(key, T); }
 
-const BUILD = '20261231023610';
+const BUILD = '20261231025726';
 async function checkUpdate() { try { const r = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }); const t = await r.text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD && m[1] !== '__BUILD__') { clearTimeout(SYNC_T); await syncNow(); await flushOutbox(); if (SYNC_BAD || pendingCount() || UPL) return; location.reload(); } } catch (e) {} }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
 setTimeout(checkUpdate, 4000);
